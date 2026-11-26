@@ -1,0 +1,35 @@
+{
+  "network": {
+    "originChain": "Ethereum Sepolia (11155111)",
+    "reactiveChain": "Reactive Lasna Omni (5318007)",
+    "sepoliaCallbackProxy": "0xAa14d9Cd0f788Ca23d11805986C1d8bd035D23b4",
+    "lasnaSystemContract": "0x8888888888888888888888888888888888888888"
+  },
+  "deployer": "0x1233a6A2F8D3a1Aa6B56281069f73707c948E3B2",
+  "contracts": {
+    "PriceFeedOrigin": "0x82593E130C710946b0D065eCc385b302234Bc24A",
+    "VaultGuardCallback": "0xCd7B8F5ae35A690BD2E5F81662B4fd41C613C3e0",
+    "OmniGuardReactive": "0x34dE44f0244432d1E6650138a78EB9F1D4C3874A"
+  },
+  "transactions": {
+    "originDeployTx": "0x87cd0eafae3a4e1a79c23d6336b000ba7b6fe382f326e279ff377b6caaf03b62",
+    "callbackDeployTx": "0x77e22923b62dfa7f41cce74378d0e08d08916f93743cf45a00fbdf4d93e85871",
+    "proxyDepositTx": "0x15605d372988c95fb6e303ee7bcfc6eb5cfac1d76f2610625a147b1b36cc9c60",
+    "reactiveDeployTx": "0x25b74e77491b89ac554d1943f54e3d5f808d28628323928cad9f84e49af34012",
+    "systemDepositTx": "0x2436255baceac87335a6261bf90dab7077df9966b9e1e1dc049e959104525963",
+    "safePriceTx": "0xcd76aada29c28a4f32d2996b25f7be1d526e58864d8e93998e677967a2f256fd",
+    "breachPriceTx": "0xe26c73c33d13892a23187527c6b01714e0804fc67875b76a3d7ff3c0f4cad4d7",
+    "destinationCallbackTx": "0x9f15a0f6770bbaec17ddffe2f21de77358a7c110ad3d825a3e180912c212e87c"
+  },
+  "verifiedState": {
+    "eventsObserved": 2,
+    "callbacksRequested": 1,
+    "reactiveArmed": false,
+    "vaultSafeMode": true,
+    "vaultProtectionCount": 1,
+    "lastTriggerPriceUSD": 2350,
+    "callbackLatencySeconds": 12
+  },
+  "fullLoopVerified": true,
+  "timestamp": "2026-11-26T08:09:55.232Z"
+}

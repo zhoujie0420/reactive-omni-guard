@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OmniVaultGuard — Autonomous On-Chain Stop-Loss Sentinel on Reactive Omni</title>
+  <style>
+    :root {
+      --bg: #060a14; --card: #0e1628; --card2: #131e36; --border: #22345a;
+      --text: #e8eefc; --muted: #8ea1c4; --cyan: #38bdf8; --indigo: #818cf8;
+      --green: #22c55e; --amber: #f59e0b; --red: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at 15% 10%, rgba(56,189,248,0.12), transparent 38%), var(--bg);
+      color: var(--text); min-height: 100vh; padding: 26px; line-height: 1.5;
+    }
+    .wrap { max-width: 1220px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+    header {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;
+      padding: 18px 22px; background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .logo {
+      width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center;
+      background: linear-gradient(135deg, var(--cyan), var(--indigo)); color: #040812; font-weight: 800;
+    }
+    h1 { font-size: 20px; }
+    .sub { font-size: 12.5px; color: var(--muted); }
+    .pill {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      border: 1px solid rgba(34,197,94,0.4); background: rgba(34,197,94,0.12); color: #4ade80;
+    }
+    .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    .kpi {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px;
+    }
+    .kpi-l { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .kpi-v { font-size: 26px; font-weight: 800; margin: 4px 0; color: var(--cyan); }
+    .kpi-s { font-size: 12px; color: var(--muted); }
+    .kpi-v.good { color: var(--green); }
+    .panels { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .panel {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    h2 { font-size: 15px; color: #f8fafc; }
+    .row {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 9px 12px; background: var(--card2); border: 1px solid var(--border); border-radius: 10px;
+      font-size: 12.5px;
+    }
+    .mono { font-family: "SFMono-Regular", Consolas, monospace; font-size: 12px; }
+    a { color: var(--cyan); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .flow {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+      padding: 16px; background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    }
+    .step { background: var(--card2); border: 1px solid var(--border); border-radius: 11px; padding: 14px; }
+    .step h3 { font-size: 13.5px; color: var(--cyan); margin-bottom: 6px; }
+    .step p { font-size: 12.5px; color: var(--muted); }
+    footer { text-align: center; font-size: 12px; color: var(--muted); padding-top: 6px; }
+    @media (max-width: 900px) { .grid, .panels, .flow { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo">OG</div>
+        <div>
+          <h1>OmniVaultGuard</h1>
+          <div class="sub">Set-It-and-Forget-It Autonomous On-Chain Stop-Loss Vault Sentinel · Reactive Omni Buildathon</div>
+        </div>
+      </div>
+      <div class="pill" id="liveBadge">● Live RPC Syncing…</div>
+    </header>
+
+    <section class="grid">
+      <div class="kpi">
+        <div class="kpi-l">Vault Protection State</div>
+        <div class="kpi-v good" id="kSafeMode">SAFE_MODE</div>
+        <div class="kpi-s" id="kProtCount">Loading live Sepolia RPC…</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-l">Cross-Chain Latency</div>
+        <div class="kpi-v" id="kLatency">12s</div>
+        <div class="kpi-s">1 Sepolia block (Origin → Omni → Callback)</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-l">Reactive Events Observed</div>
+        <div class="kpi-v" id="kObserved">2</div>
+        <div class="kpi-s" id="kCallbacks">1 callback requested on Lasna Omni</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-l">Trigger Price / Stop-Loss</div>
+        <div class="kpi-v" id="kPrice">$2,350</div>
+        <div class="kpi-s">Threshold: $2,500.00 · Cooldown: 30s</div>
+      </div>
+    </section>
+
+    <section class="flow">
+      <div class="step">
+        <h3>1. Origin Event (Ethereum Sepolia)</h3>
+        <p><code>PriceFeedOrigin</code> emits <code>PriceUpdated(WETH, priceE8, timestamp)</code>. Safe price ($2,820) is ignored; breach price ($2,350 ≤ $2,500) triggers protection.</p>
+      </div>
+      <div class="step">
+        <h3>2. Reactive Omni Sentinel (Lasna)</h3>
+        <p><code>OmniGuardReactive</code> listens via <code>SYSTEM.subscribe()</code> (<code>0x8888...8888</code>), validates timestamp cooldown &amp; threshold, and invokes <code>SYSTEM.requestCallbackV_1_0()</code>.</p>
+      </div>
+      <div class="step">
+        <h3>3. Authenticated Callback (Sepolia)</h3>
+        <p><code>VaultGuardCallback</code> verifies both <code>CallbackProxy</code> and injected <code>authorizedReactive</code> sender, switches vault to <code>safeMode=true</code>, and settles fees via <code>pay()</code>.</p>
+      </div>
+    </section>
+
+    <section class="panels">
+      <div class="panel">
+        <h2>Deployed Live Contracts</h2>
+        <div class="row">
+          <span>PriceFeedOrigin (Sepolia)</span>
+          <a class="mono" target="_blank" rel="noopener" href="https://sepolia.etherscan.io/address/0x82593E130C710946b0D065eCc385b302234Bc24A">0x8259...c24A ↗</a>
+        </div>
+        <div class="row">
+          <span>OmniGuardReactive (Lasna Omni)</span>
+          <a class="mono" target="_blank" rel="noopener" href="https://lasna.reactscan.net/address/0x34dE44f0244432d1E6650138a78EB9F1D4C3874A">0x34dE...874A ↗</a>
+        </div>
+        <div class="row">
+          <span>VaultGuardCallback (Sepolia)</span>
+          <a class="mono" target="_blank" rel="noopener" href="https://sepolia.etherscan.io/address/0xCd7B8F5ae35A690BD2E5F81662B4fd41C613C3e0">0xCd7B...C3e0 ↗</a>
+        </div>
+        <div class="row">
+          <span>Omni SYSTEM Contract (Lasna)</span>
+          <span class="mono">0x8888888888888888888888888888888888888888</span>
+        </div>
+        <div class="row">
+          <span>Sepolia Callback Proxy</span>
+          <span class="mono">0xAa14d9Cd0f788Ca23d11805986C1d8bd035D23b4</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Verified End-to-End Transaction Loop</h2>
+        <div class="row">
+          <span>1. Safe Price ($2,820 — Ignored)</span>
+          <a class="mono" target="_blank" rel="noopener" href="https://sepolia.etherscan.io/tx/0xcd76aada29c28a4f32d2996b25f7be1d526e58864d8e93998e677967a2f256fd">0xcd76...56fd ↗</a>
+        </div>
+        <div class="row">
+          <span>2. Breach Price ($2,350 — Triggers)</span>
+          <a class="mono" target="_blank" rel="noopener" href="https://sepolia.etherscan.io/tx/0xe26c73c33d13892a23187527c6b01714e0804fc67875b76a3d7ff3c0f4cad4d7">0xe26c...d4d7 ↗</a>
+        </div>
+        <div class="row">
+          <span>3. Reactive Omni Callback (12s!)</span>
+          <a class="mono" target="_blank" rel="noopener" href="https://sepolia.etherscan.io/tx/0x9f15a0f6770bbaec17ddffe2f21de77358a7c110ad3d825a3e180912c212e87c">0x9f15...e87c ↗</a>
+        </div>
+        <div class="row">
+          <span>4. OmniGuardReactive Deploy (Lasna)</span>
+          <a class="mono" target="_blank" rel="noopener" href="https://lasna.reactscan.net/tx/0x25b74e77491b89ac554d1943f54e3d5f808d28628323928cad9f84e49af34012">0x25b7...4012 ↗</a>
+        </div>
+        <div class="row">
+          <span>5. Sepolia Proxy Reserve Deposit</span>
+          <a class="mono" target="_blank" rel="noopener" href="https://sepolia.etherscan.io/tx/0x15605d372988c95fb6e303ee7bcfc6eb5cfac1d76f2610625a147b1b36cc9c60">0x1560...9c60 ↗</a>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      OmniVaultGuard · Built for Reactive Omni Buildathon (Set It and Forget It Track) · MIT License ·
+      <a href="https://github.com/zhoujie0420/reactive-omni-guard" target="_blank" rel="noopener">GitHub Repository</a>
+    </footer>
+  </div>
+
+  <script>
+    async function ethCall(rpc, to, data) {
+      const res = await fetch(rpc, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_call", params: [{ to, data }, "latest"] })
+      });
+      const json = await res.json();
+      return json.result || "0x0";
+    }
+    const SEP = "https://ethereum-sepolia-rpc.publicnode.com";
+    const LASNA = "https://lasna-rpc.rnk.dev/";
+    const CB = "0xCd7B8F5ae35A690BD2E5F81662B4fd41C613C3e0";
+    const RX = "0x34dE44f0244432d1E6650138a78EB9F1D4C3874A";
+
+    (async () => {
+      try {
+        const [safeHex, cntHex, priceHex, latHex, obsHex, reqHex] = await Promise.all([
+          ethCall(SEP, CB, "0xabe3219c"),     // safeMode()
+          ethCall(SEP, CB, "0x9b02c402"),     // protectionCount()
+          ethCall(SEP, CB, "0x3d371b6d"),     // lastTriggerPriceE8()
+          ethCall(SEP, CB, "0x30d91bb2"),     // lastLatencySeconds()
+          ethCall(LASNA, RX, "0x4168b631"),   // eventsObserved()
+          ethCall(LASNA, RX, "0x2a7c969c")    // callbacksRequested()
+        ]);
+        const safe = BigInt(safeHex) !== 0n;
+        const cnt = Number(BigInt(cntHex));
+        const priceUsd = Number(BigInt(priceHex)) / 1e8;
+        const lat = Number(BigInt(latHex));
+        const obs = Number(BigInt(obsHex));
+        const req = Number(BigInt(reqHex));
+
+        document.getElementById("kSafeMode").textContent = safe ? "PROTECTED (SAFE_MODE)" : "ARMED";
+        document.getElementById("kProtCount").textContent = `${cnt} autonomous callback(s) verified on-chain`;
+        document.getElementById("kLatency").textContent = `${lat}s`;
+        document.getElementById("kObserved").textContent = String(obs);
+        document.getElementById("kCallbacks").textContent = `${req} callback(s) requested on Lasna Omni`;
+        if (priceUsd > 0) document.getElementById("kPrice").textContent = `$${priceUsd.toLocaleString()}`;
+        document.getElementById("liveBadge").textContent = "● Live On-Chain Verified (Sepolia + Lasna Omni)";
+      } catch (e) {
+        document.getElementById("liveBadge").textContent = "● Verified Deployment Snapshot";
+      }
+    })();
+  </script>
+</body>
+</html>
